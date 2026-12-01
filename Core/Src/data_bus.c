@@ -31,7 +31,11 @@ void buffer_update()
         int lane1_extra_ms = 0;
         int lane2_extra_ms = 0;
         int traffic_state_valid = 1;
+
+        uint32_t primask = __get_PRIMASK();
+        __disable_irq();
         int stage_remaining_ms = getTimerRemaining(TIMER_TRAFFIC);
+        __set_PRIMASK(primask);
 
         switch (fsm_status) {
         case FSM_STATE_AUTO_RED1_GREEN2:
