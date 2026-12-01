@@ -4,7 +4,8 @@
 #include "traffic_light.h"
 #include "software_timer.h"
 #include "fsm_tuning.h"
-#include "state_man_all_red.h"
+#include "fsm_manual.h"
+
 
 void mode_manager_run(void)
 {

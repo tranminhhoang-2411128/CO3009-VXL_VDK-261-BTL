@@ -1,21 +1,33 @@
 #include "fsm_tuning.h"
 #include "global.h"
-#include "data_bus.h"
 #include "button.h"
 #include "traffic_light.h"
 #include "software_timer.h"
-#include "state_tune_red.h"
-#include "state_tune_green.h"
-#include "state_tune_yellow.h"
-#include "state_tune_invalid.h"
-#include "state_auto_red1_green2.h"
-#include <stdio.h>
+#include "data_bus.h"
 
-#define TIMER_TUNING_ERROR 2
+#define TIMER_TUNING_ERROR 3
+#define TIMER_TUNING_BLINK 4
 
 static int temp_red;
 static int temp_green;
 static int temp_yellow;
+static int tune_blink_on = 0;
+
+
+/* Forward declarations */
+static void state_tune_red_enter(void);
+static void state_tune_green_enter(void);
+static void state_tune_yellow_enter(void);
+static void state_tune_invalid_enter(void);
+
+static void apply_tuning_blink_lights(void)
+{
+    /* In tuning mode, blink yellow every 1s on both lanes */
+    int color = tune_blink_on ? YELLOW : OFF;
+    traffic_set(LANE_1, color);
+    traffic_set(LANE_2, color);
+}
+
 
 static void update_tuning_display(void)
 {
@@ -39,18 +51,15 @@ static void update_tuning_display(void)
 
 void fsm_tuning_init(void)
 {
-    /* Load temps from current configured times (seconds) */
     temp_red = time_red / 1000;
     temp_green = time_green / 1000;
     temp_yellow = time_yellow / 1000;
-
-    /* Safe state while tuning */
-    traffic_set(LANE_1, RED);
-    traffic_set(LANE_2, RED);
-
     clearTimer(TIMER_TUNING_ERROR);
+    tune_blink_on = 1;
+    setTimer(TIMER_TUNING_BLINK, 1000);
     state_tune_red_enter();
 }
+
 
 void fsm_tuning_on_state_enter(fsm_state_t state)
 {
@@ -60,7 +69,9 @@ void fsm_tuning_on_state_enter(fsm_state_t state)
     } else {
         update_tuning_display();
     }
+    apply_tuning_blink_lights();
 }
+
 
 static int is_valid_tuning(void)
 {
@@ -74,11 +85,9 @@ static int is_valid_tuning(void)
 
 void fsm_tuning_on_state_run(fsm_state_t state)
 {
-    /* Handle invalid display timeout */
     if (state == FSM_STATE_TUNE_INVALID) {
         if (timer_flag[TIMER_TUNING_ERROR]) {
             timer_flag[TIMER_TUNING_ERROR] = 0;
-            /* Return to editing screen (default to RED) and keep old values in temps already reverted */
             state_tune_red_enter();
         }
         return;
@@ -93,35 +102,21 @@ void fsm_tuning_on_state_run(fsm_state_t state)
         return;
     }
 
-    /* BTN2: increase 1s with constraint adjustments */
+    /* BTN2: increase 1s */
     if (button_flag[2]) {
         button_flag[2] = 0;
-        if (state == FSM_STATE_TUNE_RED) {
-            temp_red++;
-            temp_green = temp_red - temp_yellow;
-        } else if (state == FSM_STATE_TUNE_GREEN) {
-            temp_green++;
-            temp_red = temp_green + temp_yellow;
-        } else if (state == FSM_STATE_TUNE_YELLOW) {
-            temp_yellow++;
-            temp_red = temp_green + temp_yellow;
-        }
+        if (state == FSM_STATE_TUNE_RED) { temp_red++; temp_green = temp_red - temp_yellow; }
+        else if (state == FSM_STATE_TUNE_GREEN) { temp_green++; temp_red = temp_green + temp_yellow; }
+        else if (state == FSM_STATE_TUNE_YELLOW) { temp_yellow++; temp_red = temp_green + temp_yellow; }
         update_tuning_display();
     }
 
-    /* BTN3: decrease 1s with constraint adjustments */
+    /* BTN3: decrease 1s */
     if (button_flag[3]) {
         button_flag[3] = 0;
-        if (state == FSM_STATE_TUNE_RED) {
-            temp_red--;
-            temp_green = temp_red - temp_yellow;
-        } else if (state == FSM_STATE_TUNE_GREEN) {
-            temp_green--;
-            temp_red = temp_green + temp_yellow;
-        } else if (state == FSM_STATE_TUNE_YELLOW) {
-            temp_yellow--;
-            temp_red = temp_green + temp_yellow;
-        }
+        if (state == FSM_STATE_TUNE_RED) { temp_red--; temp_green = temp_red - temp_yellow; }
+        else if (state == FSM_STATE_TUNE_GREEN) { temp_green--; temp_red = temp_green + temp_yellow; }
+        else if (state == FSM_STATE_TUNE_YELLOW) { temp_yellow--; temp_red = temp_green + temp_yellow; }
         update_tuning_display();
     }
 
@@ -132,12 +127,12 @@ void fsm_tuning_on_state_run(fsm_state_t state)
             time_red = temp_red * 1000;
             time_green = temp_green * 1000;
             time_yellow = temp_yellow * 1000;
-            /* Exit to AUTO via AUTO_INIT */
+            clearTimer(TIMER_TUNING_BLINK);
             fsm_mode = FSM_MODE_AUTOMATIC;
             fsm_status = FSM_STATE_INIT;
             snprintf(first_row_buffer, sizeof(first_row_buffer), "MODE: AUTO");
         } else {
-            /* Revert temps to current valid globals and show INVALID */
+
             temp_red = time_red / 1000;
             temp_green = time_green / 1000;
             temp_yellow = time_yellow / 1000;
@@ -146,25 +141,48 @@ void fsm_tuning_on_state_run(fsm_state_t state)
     }
 }
 
+/* Tuning state wrappers (merged from separate state files) */
+static void state_tune_red_enter(void){
+    fsm_status = FSM_STATE_TUNE_RED;
+    fsm_tuning_on_state_enter(FSM_STATE_TUNE_RED);
+}
+static void state_tune_red_run(void){ fsm_tuning_on_state_run(FSM_STATE_TUNE_RED); }
+
+static void state_tune_green_enter(void){
+    fsm_status = FSM_STATE_TUNE_GREEN;
+    fsm_tuning_on_state_enter(FSM_STATE_TUNE_GREEN);
+}
+static void state_tune_green_run(void){ fsm_tuning_on_state_run(FSM_STATE_TUNE_GREEN); }
+
+static void state_tune_yellow_enter(void){
+    fsm_status = FSM_STATE_TUNE_YELLOW;
+    fsm_tuning_on_state_enter(FSM_STATE_TUNE_YELLOW);
+}
+static void state_tune_yellow_run(void){ fsm_tuning_on_state_run(FSM_STATE_TUNE_YELLOW); }
+
+static void state_tune_invalid_enter(void){
+    fsm_status = FSM_STATE_TUNE_INVALID;
+    fsm_tuning_on_state_enter(FSM_STATE_TUNE_INVALID);
+}
+static void state_tune_invalid_run(void){ fsm_tuning_on_state_run(FSM_STATE_TUNE_INVALID); }
+
 void fsm_tuning_run(void)
 {
     if (fsm_mode != FSM_MODE_TUNING) return;
 
+    if (timer_flag[TIMER_TUNING_BLINK]) {
+        timer_flag[TIMER_TUNING_BLINK] = 0;
+        tune_blink_on = !tune_blink_on;
+        apply_tuning_blink_lights();
+        setTimer(TIMER_TUNING_BLINK, 1000);
+    }
+
     switch (fsm_status) {
-    case FSM_STATE_TUNE_RED:
-        state_tune_red_run();
-        break;
-    case FSM_STATE_TUNE_GREEN:
-        state_tune_green_run();
-        break;
-    case FSM_STATE_TUNE_YELLOW:
-        state_tune_yellow_run();
-        break;
-    case FSM_STATE_TUNE_INVALID:
-        state_tune_invalid_run();
-        break;
-    default:
-        state_tune_red_enter();
-        break;
+    case FSM_STATE_TUNE_RED:     state_tune_red_run(); break;
+    case FSM_STATE_TUNE_GREEN:   state_tune_green_run(); break;
+    case FSM_STATE_TUNE_YELLOW:  state_tune_yellow_run(); break;
+    case FSM_STATE_TUNE_INVALID: state_tune_invalid_run(); break;
+    default:                     state_tune_red_enter(); break;
     }
 }
+

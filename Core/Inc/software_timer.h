@@ -9,13 +9,15 @@
 #define INC_SOFTWARE_TIMER_H_
 
 #define ISR_TICK 10
-#define NUMBER_OF_S_TIMERS 4
+#define NUMBER_OF_S_TIMERS 5
 /*
  * 0: DHT20 (hardware module)
  * 1: LCD   (hardware module)
  * 2: Traffic FSM
  * 3: Tuning invalid display
+ * 4: Tuning yellow blink
  */
+
 
 
 
