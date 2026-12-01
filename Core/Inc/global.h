@@ -76,7 +76,7 @@ extern uint8_t g_sensor_ok;  /* 0 if not ready/error */
 extern int button_flag[];
 
 /* Timer counter exposed for manual disarm in mode transitions */
-extern int timer_counter[];
+extern volatile int timer_counter[];
 
 void clearTimer(int timer_index);
 

@@ -26,6 +26,49 @@ void buffer_update()
 		         "T:%4.1f%cC H:%4.1f%%", temp, 223, humi);
     }
     if (evt & EVT_TRAFFIC_NEW) {
-        /* format traffic_light_buffer here */
+        char lane1_state = ' ';
+        char lane2_state = ' ';
+        int lane1_extra_ms = 0;
+        int lane2_extra_ms = 0;
+        int traffic_state_valid = 1;
+        int stage_remaining_ms = getTimerRemaining(TIMER_TRAFFIC);
+
+        switch (fsm_status) {
+        case FSM_STATE_AUTO_RED1_GREEN2:
+            lane1_state = 'R';
+            lane2_state = 'G';
+            lane1_extra_ms = time_yellow;
+            break;
+        case FSM_STATE_AUTO_RED1_YELLOW2:
+            lane1_state = 'R';
+            lane2_state = 'Y';
+            break;
+        case FSM_STATE_AUTO_GREEN1_RED2:
+            lane1_state = 'G';
+            lane2_state = 'R';
+            lane2_extra_ms = time_yellow;
+            break;
+        case FSM_STATE_AUTO_YELLOW1_RED2:
+            lane1_state = 'Y';
+            lane2_state = 'R';
+            break;
+        default:
+            traffic_state_valid = 0;
+            break;
+        }
+
+        if (traffic_state_valid) {
+            int lane1_remaining_seconds =
+                (stage_remaining_ms + lane1_extra_ms + 999) / 1000;
+            int lane2_remaining_seconds =
+                (stage_remaining_ms + lane2_extra_ms + 999) / 1000;
+
+            snprintf(first_row_buffer, sizeof(first_row_buffer),
+                     "L1:%c%2d  L2:%c%2d",
+                     lane1_state,
+                     lane1_remaining_seconds,
+                     lane2_state,
+                     lane2_remaining_seconds);
+        }
     }
 }
