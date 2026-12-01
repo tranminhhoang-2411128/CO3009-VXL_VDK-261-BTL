@@ -7,5 +7,8 @@
 
 /* Manual mode FSM — called each iteration of the main while(1) loop */
 void fsm_manual_run(void);
+/* Safe entry state used by mode manager */
+void state_man_all_red_enter(void);
+
 
 #endif /* FSM_MANUAL_H */
