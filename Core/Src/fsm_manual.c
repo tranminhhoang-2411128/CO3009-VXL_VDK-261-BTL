@@ -43,13 +43,17 @@ static void state_man_red1_yellow2_enter(void){
     fsm_status = FSM_STATE_MAN_RED1_YELLOW2;
     traffic_set(LANE_1, RED);
     traffic_set(LANE_2, YELLOW);
+    setTimer(TIMER_MANUAL_TRANSITION, time_yellow);
     snprintf(first_row_buffer, sizeof(first_row_buffer), "MAN: R1-Y2");
 }
 static void state_man_red1_yellow2_run(void){
-    if (button_flag[1]) {
-        button_flag[1] = 0;
+    if (timer_flag[TIMER_MANUAL_TRANSITION]) {
+        clearTimer(TIMER_MANUAL_TRANSITION);
         state_man_green1_red2_enter();
+        return;
     }
+    snprintf(first_row_buffer, sizeof(first_row_buffer), "MAN: R1-Y2 : %2d"
+    		, (getTimerRemaining(TIMER_MANUAL_TRANSITION) + 999) / 1000);
 }
 
 /* MAN_GREEN1_RED2 */
@@ -71,13 +75,17 @@ static void state_man_yellow1_red2_enter(void){
     fsm_status = FSM_STATE_MAN_YELLOW1_RED2;
     traffic_set(LANE_1, YELLOW);
     traffic_set(LANE_2, RED);
+    setTimer(TIMER_MANUAL_TRANSITION, time_yellow);
     snprintf(first_row_buffer, sizeof(first_row_buffer), "MAN: Y1-R2");
 }
 static void state_man_yellow1_red2_run(void){
-    if (button_flag[1]) {
-        button_flag[1] = 0;
-        state_man_red1_green2_enter(); /* cycle */
+    if (timer_flag[TIMER_MANUAL_TRANSITION]) {
+        clearTimer(TIMER_MANUAL_TRANSITION);
+        state_man_red1_green2_enter();
+        return;
     }
+    snprintf(first_row_buffer, sizeof(first_row_buffer), "MAN: Y1-R2 : %2d"
+    		, (getTimerRemaining(TIMER_MANUAL_TRANSITION) + 999) / 1000);
 }
 
 void fsm_manual_run(void)

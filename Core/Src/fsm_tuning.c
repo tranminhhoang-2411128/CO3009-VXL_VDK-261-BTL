@@ -5,14 +5,10 @@
 #include "software_timer.h"
 #include "data_bus.h"
 
-#define TIMER_TUNING_ERROR 3
-#define TIMER_TUNING_BLINK 4
-
 static int temp_red;
 static int temp_green;
 static int temp_yellow;
 static int tune_blink_on = 0;
-
 
 /* Forward declarations */
 static void state_tune_red_enter(void);
