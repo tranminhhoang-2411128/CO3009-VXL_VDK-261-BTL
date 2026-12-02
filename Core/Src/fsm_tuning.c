@@ -1,9 +1,4 @@
 #include "fsm_tuning.h"
-#include "global.h"
-#include "button.h"
-#include "traffic_light.h"
-#include "software_timer.h"
-#include "data_bus.h"
 
 static int temp_red;
 static int temp_green;

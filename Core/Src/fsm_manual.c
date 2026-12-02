@@ -1,8 +1,4 @@
 #include "fsm_manual.h"
-#include "global.h"
-#include "traffic_light.h"
-#include "button.h"
-#include "data_bus.h"
 
 /* Forward declarations */
 static void state_man_red1_green2_enter(void);

@@ -1,7 +1,9 @@
 #ifndef MODE_MANAGER_H
 #define MODE_MANAGER_H
 
-#include "global.h"
+#include "fsm_automatic.h"
+#include "fsm_manual.h"
+#include "fsm_tuning.h"
 
 /* Handle BTN0 mode-cycling: AUTO → MANUAL → TUNING → AUTO.
  * Performs the safe entry transition for each new mode:

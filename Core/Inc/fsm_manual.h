@@ -2,6 +2,9 @@
 #define FSM_MANUAL_H
 
 #include "global.h"
+#include "button.h"
+#include "traffic_light.h"
+#include "data_bus.h"
 
 /* BUG-13 FIX: removed corrupted \r\n line that broke every TU including this header */
 

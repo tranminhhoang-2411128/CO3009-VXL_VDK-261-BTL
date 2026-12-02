@@ -2,6 +2,9 @@
 #define FSM_TUNING_H
 
 #include "global.h"
+#include "button.h"
+#include "traffic_light.h"
+#include "data_bus.h"
 
 /* Initialise tuning mode when entering from manual mode */
 void fsm_tuning_init(void);

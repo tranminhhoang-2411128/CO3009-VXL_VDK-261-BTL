@@ -1,7 +1,4 @@
 #include "fsm_automatic.h"
-#include "global.h"
-#include "traffic_light.h"
-#include "data_bus.h"
 
 #define TIMER_TRAFFIC 2
 
@@ -35,7 +32,11 @@ static void state_auto_red1_yellow2_enter(void){
 static void state_auto_red1_yellow2_run(void){
     if (timer_flag[TIMER_TRAFFIC]) {
         timer_flag[TIMER_TRAFFIC] = 0;
-        state_auto_green1_red2_enter();
+        if (auto_to_manual){
+        	auto_to_manual = 0;
+        	auto_to_manual_done = 1;
+        }
+        else state_auto_green1_red2_enter();
     }
 }
 
@@ -63,7 +64,11 @@ static void state_auto_yellow1_red2_enter(void){
 static void state_auto_yellow1_red2_run(void){
     if (timer_flag[TIMER_TRAFFIC]) {
         timer_flag[TIMER_TRAFFIC] = 0;
-        state_auto_red1_green2_enter();
+        if (auto_to_manual){
+        	auto_to_manual = 0;
+        	auto_to_manual_done = 1;
+        }
+        else state_auto_red1_green2_enter();
     }
 }
 

@@ -64,21 +64,12 @@ extern int time_red;
 extern int time_green;
 extern int time_yellow;
 
-/* LCD top line buffer (FSM writes; display task reads it) */
-extern char lcd_top[17];
-
-/* DHT20 cached readings (updated by DHT20 task/finish) */
-extern int16_t g_temp_x10;   /* 285 = 28.5 C */
-extern uint8_t g_humi;       /* % */
-extern uint8_t g_sensor_ok;  /* 0 if not ready/error */
-
 /* Button flags exposed by button module (set on press events) */
 extern int button_flag[];
 
-/* Timer counter exposed for manual disarm in mode transitions */
-extern volatile int timer_counter[];
-
-void clearTimer(int timer_index);
+//flag for safety transition
+extern int auto_to_manual;
+extern int auto_to_manual_done;
 
 extern I2C_HandleTypeDef hi2c1;
 
