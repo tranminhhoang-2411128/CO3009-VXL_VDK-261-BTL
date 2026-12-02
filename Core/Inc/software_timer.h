@@ -19,7 +19,7 @@
  * 5: Manual yellow transition
  */
 extern volatile int timer_flag[NUMBER_OF_S_TIMERS];
-extern volatile int timer_counter[NUMBER_OF_S_TIMERS];
+volatile int timer_counter[NUMBER_OF_S_TIMERS];
 
 #define TIMER_DHT20 0
 #define TIMER_LCD 1

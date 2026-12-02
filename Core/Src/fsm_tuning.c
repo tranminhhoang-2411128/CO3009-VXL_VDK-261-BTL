@@ -126,7 +126,6 @@ void fsm_tuning_on_state_run(fsm_state_t state)
             clearTimer(TIMER_TUNING_BLINK);
             fsm_mode = FSM_MODE_AUTOMATIC;
             fsm_status = FSM_STATE_INIT;
-            snprintf(first_row_buffer, sizeof(first_row_buffer), "MODE: AUTO");
         } else {
 
             temp_red = time_red / 1000;

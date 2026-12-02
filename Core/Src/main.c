@@ -110,10 +110,6 @@ int main(void)
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   HAL_TIM_Base_Start_IT(&htim2);
-  timerInit();
-  btnInit();
-  fsm_dht20_init();
-  fsm_lcd_init();
 
   /* Initial mode/state as per spec: Reset -> Automatic (AUTO_INIT) */
   fsm_mode = FSM_MODE_AUTOMATIC;
@@ -121,10 +117,17 @@ int main(void)
 
   /* Scheduler: 3 traffic FSMs + mode manager as periodic tasks */
   SCH_Init();
-  SCH_Add_Task(mode_manager_run, 0, 10);
-  SCH_Add_Task(fsm_automatic_run, 0, 10);
-  SCH_Add_Task(fsm_manual_run, 0, 10);
-  SCH_Add_Task(fsm_tuning_run, 0, 10);
+  SCH_Add_Task(timerInit, 0, 0);
+  SCH_Add_Task(btnInit, 0, 0);
+  SCH_Add_Task(fsm_dht20_init, 0, 0);
+  SCH_Add_Task(fsm_lcd_init, 0, 0);
+  SCH_Add_Task(fsm_dht20_run, 0, ISR_TICK);
+  SCH_Add_Task(fsm_lcd_run, 0, ISR_TICK);
+  SCH_Add_Task(buffer_update, 0, ISR_TICK);
+  SCH_Add_Task(mode_manager_run, 0, ISR_TICK);
+  SCH_Add_Task(fsm_automatic_run, 0, ISR_TICK);
+  SCH_Add_Task(fsm_manual_run, 0, ISR_TICK);
+  SCH_Add_Task(fsm_tuning_run, 0, ISR_TICK);
   /* USER CODE END 2 */
 
 
@@ -135,12 +138,7 @@ int main(void)
 	/* Scheduled traffic FSM tasks */
 	SCH_Dispatch_Tasks();
 
-	/* DHT20 + LCD tasks (hardware modules - not modified) */
-	fsm_dht20_run();
-	fsm_lcd_run();
-	buffer_update();
     /* USER CODE END WHILE */
-
 
     /* USER CODE BEGIN 3 */
   }

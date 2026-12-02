@@ -17,7 +17,7 @@
  #define SCH_TICK_MS     10
  
  // max number of tasks at the same time
- #define SCH_MAX_TASKS   10
+ #define SCH_MAX_TASKS   40
  
  // returned when a task can not be added
  #define NO_TASK_ID      0xFF
