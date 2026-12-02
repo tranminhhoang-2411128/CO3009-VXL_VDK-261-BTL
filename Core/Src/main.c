@@ -22,8 +22,20 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "global.h"
+#include "data_bus.h"
+#include "button.h"
+#include "traffic_light.h"
+#include "fsm_dht20.h"
+#include "fsm_lcd.h"
+#include "mode_manager.h"
+#include "fsm_automatic.h"
+#include "fsm_manual.h"
+#include "fsm_tuning.h"
+#include "scheduler.h"
 /* USER CODE END Includes */
+
+
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
@@ -98,17 +110,40 @@ int main(void)
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   HAL_TIM_Base_Start_IT(&htim2);
+
+  /* Initial mode/state as per spec: Reset -> Automatic (AUTO_INIT) */
+  fsm_mode = FSM_MODE_AUTOMATIC;
+  fsm_status = FSM_STATE_INIT;
+
+  /* Scheduler: 3 traffic FSMs + mode manager as periodic tasks */
+  SCH_Init();
+  SCH_Add_Task(timerInit, 0, 0);
+  SCH_Add_Task(btnInit, 0, 0);
+  SCH_Add_Task(fsm_dht20_init, 0, 0);
+  SCH_Add_Task(fsm_lcd_init, 0, 0);
+  SCH_Add_Task(fsm_dht20_run, 0, ISR_TICK);
+  SCH_Add_Task(fsm_lcd_run, 0, ISR_TICK);
+  SCH_Add_Task(buffer_update, 0, ISR_TICK);
+  SCH_Add_Task(mode_manager_run, 0, ISR_TICK);
+  SCH_Add_Task(fsm_automatic_run, 0, ISR_TICK);
+  SCH_Add_Task(fsm_manual_run, 0, ISR_TICK);
+  SCH_Add_Task(fsm_tuning_run, 0, ISR_TICK);
   /* USER CODE END 2 */
+
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	/* Scheduled traffic FSM tasks */
+	SCH_Dispatch_Tasks();
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
+
 }
 
 /**
@@ -278,6 +313,9 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
 
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOB, D6_Pin|D3_Pin|D5_Pin|D4_Pin, GPIO_PIN_RESET);
+
   /*Configure GPIO pin : B1_Pin */
   GPIO_InitStruct.Pin = B1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
@@ -291,6 +329,31 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(LD2_GPIO_Port, &GPIO_InitStruct);
 
+  /*Configure GPIO pins : D6_Pin D3_Pin D5_Pin D4_Pin */
+  GPIO_InitStruct.Pin = D6_Pin|D3_Pin|D5_Pin|D4_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : D9_Pin */
+  GPIO_InitStruct.Pin = D9_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(D9_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : D7_Pin D8_Pin */
+  GPIO_InitStruct.Pin = D7_Pin|D8_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : D10_Pin */
+  GPIO_InitStruct.Pin = D10_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(D10_GPIO_Port, &GPIO_InitStruct);
+
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
@@ -299,9 +362,13 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
-	timerRun();
-	getInput();
+	if (htim->Instance == TIM2) {
+		timerRun();
+		getInput();
+		SCH_Update();
+	}
 }
+
 /* USER CODE END 4 */
 
 /**
