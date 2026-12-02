@@ -39,4 +39,11 @@ void timerRun(){
 	}
 }
 
+void clearTimer(int timer_index)
+{
+    if (timer_index >= 0 && timer_index < NUMBER_OF_S_TIMERS) {
+        timer_flag[timer_index] = 0;
+        timer_counter[timer_index] = -1;
+    }
+}
 
